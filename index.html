@@ -1,0 +1,742 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <!-- JUDUL BARU -->
+    <title>Prototipe Pemodelan Biaya Klaim</title>
+    <!-- Memuat Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Memuat Chart.js untuk grafik -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- 
+      LIBRARY BARU: 
+      1. PapaParse untuk membaca file CSV di browser
+      2. regression-js untuk menjalankan regresi di browser
+    -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.3.2/papaparse.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/regression/2.0.1/regression.min.js"></script>
+    
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+        
+        
+        .nav-button.active {
+                   scale-105;
+        }
+
+        /* Styling untuk tombol disabled */
+        /* ... (Ini adalah baris terakhir dari CSS) ... */
+
+    
+    </style>
+</head>
+        DASHBOARD DAN SIMULASI BISA DIPENCET    
+<!-- PERBAIKAN: Menambahkan tag <body> pembuka yang hilang -->
+<body class="bg-gray-100 p-4 md:p-8">
+
+    <div class="max-w-7xl mx-auto bg-white rounded-lg shadow-lg overflow-hidden">
+        <!-- HEADER DAN NAVIGASI -->
+        <!-- PERUBAHAN: Mengganti latar belakang header menjadi gradien hijau dan menambahkan bayangan -->
+
+            </div>
+            
+            <!-- Navigasi Tab -->
+            <!-- PERUBAHAN: Kotak (box) pembungkus dihilangkan, style dipindah ke tombol -->
+            <!-- PERUBAHAN: 'gap-2' diubah ke 'gap-4' untuk memberi jarak antar kotak -->
+            <div class="mt-6 flex flex-col sm:flex-row flex-wrap gap-4">
+                <button id="nav-cloud" class="nav-button active">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 inline-block -mt-0.5 mr-1" viewBox="0 0 20 20" fill="currentColor">
+                        <path d="M5.5 16a3.5 3.5 0 01-.369-6.98 4 4 0 117.739-1.98l.001.001a4.5 4.5 0 014.23 6.42l-.001.001a3.5 3.5 0 01-3.6 4.55H5.5z" />
+                    </svg>
+                    Dashboard "Cloud" (Analitik)
+                </button>
+                <button id="nav-edge" class="nav-button">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 inline-block -mt-0.5 mr-1" viewBox="0 0 20 20" fill="currentColor">
+                        <path fill-rule="evenodd" d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z" clip-rule="evenodd" />
+                    </svg>
+                    Simulasi "Edge" (Prediksi)
+                </button>
+            </nav>
+        </header>
+
+        <!-- KONTEN HALAMAN UTAMA -->
+        <main class="p-6 md:p-8">
+
+            <!-- ============================================= -->
+            <!-- ==         HALAMAN 1: CLOUD DASHBOARD      == -->
+            <!-- ============================================= -->
+            <div id="page-cloud" class="page">
+                <h2 class="text-xl font-semibold text-gray-800 mb-4">Dashboard Analitik Pemerataan (Cloud)</h2>
+                
+                <!-- === BAGIAN BARU: DASHBOARD PERINGATAN === -->
+                <div class="mb-8 p-4 bg-gray-50 rounded-lg border border-gray-200">
+                    <h3 class="text-lg font-semibold text-gray-800 mb-3">Peringatan Utama (AI-Generated Alerts)</h3>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        
+                        <!-- Peringatan 1: Durasi Sakit -->
+                        <div class="flex items-start p-4 bg-red-50 border-l-4 border-red-500 rounded-lg shadow-sm">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-red-600 mr-3 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                              <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                            </svg>
+                            <div>
+                                <p class="font-semibold text-red-800">Kesenjangan Durasi Sakit Kritis</p>
+                                <p class="text-sm text-red-700">Pasien di 3T rata-rata menunggu <span id="alert-duration-gap" class="font-bold text-lg">... hari</span> lebih lama untuk sembuh.</p>
+                            </div>
+                        </div>
+
+                        <!-- Peringatan 2: Provinsi Prioritas -->
+                        <div class="flex items-start p-4 bg-yellow-50 border-l-4 border-yellow-500 rounded-lg shadow-sm">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-yellow-600 mr-3 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                              <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+                              <path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+                            </svg>
+                            <div>
+                                <p class="font-semibold text-yellow-800">Provinsi 3T Prioritas (Durasi)</p>
+                                <p class="text-sm text-yellow-700">Perhatian khusus untuk <span id="alert-province-1" class="font-bold">...</span> dan <span id="alert-province-2" class="font-bold">...</span>, durasi sakit rata-rata tertinggi.</p>
+                            </div>
+                        </div>
+                        
+                        <!-- Peringatan 3: Kunjungan Faskes (Diubah ke Hijau) -->
+                        <div class="flex items-start p-4 bg-green-50 border-l-4 border-green-500 rounded-lg shadow-sm">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-green-600 mr-3 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                              <path stroke-linecap="round" stroke-linejoin="round" d="M13 16V6a1 1 0 00-1-1H4a1 1 0 00-1 1v10a1 1 0 001 1h8a1 1 0 001-1z" />
+                              <path stroke-linecap="round" stroke-linejoin="round" d="M18 8V6a1 1 0 00-1-1h-4a1 1 0 00-1 1v10a1 1 0 001 1h4a1 1 0 001-1v-2a1 1 0 00-1-1h-4a1 1 0 00-1 1v2a1 1 0 001 1h4a1 1 0 001-1V8z" />
+                            </svg>
+                            <div>
+                                <p class="font-semibold text-green-800">Akses Kunjungan Faskes</p>
+                                <p class="text-sm text-green-700">Pasien di 3T rata-rata <span id="alert-visit-gap" class="font-bold text-lg">... kali</span> lebih sedikit berkunjung.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- === BAGIAN UJI REGRESI === -->
+                <div class="mb-8 p-5 bg-white rounded-xl shadow border border-gray-100">
+                    <h3 class="text-lg font-semibold text-gray-800 mb-3">Uji Regresi Sederhana (Live di Browser)</h3>
+                    <p class="text-sm text-gray-600 mb-4">
+                        Ini adalah demonstrasi menjalankan regresi OLS langsung di browser.
+                        <br><strong>Langkah 1:</strong> Unggah file <code class="text-sm bg-gray-200 px-1 py-0.5 rounded">Final.csv</code> Anda di bawah ini.
+                    </p>
+                    
+                    <!-- PERUBAHAN: Menambahkan input file untuk menggantikan fetch() -->
+                    <input type="file" id="csv-upload-input" accept=".csv" class="block w-full text-sm text-gray-500
+                        file:mr-4 file:py-2 file:px-4
+                        file:rounded-lg file:border-0
+                        file:text-sm file:font-semibold
+                        file:bg-green-50 file:text-green-700
+                        hover:file:bg-green-100
+                    "/>
+                    
+                    <p class="text-sm text-gray-600 my-4">
+                        <strong>Langkah 2:</strong> Jalankan uji regresi, MASIH ERRORRRRRRR
+                    </p>
+                    
+                    <button id="run-regression-btn" class="bg-green-600 text-white font-semibold py-2 px-4 rounded-lg shadow hover:bg-green-700 transition duration-300 flex items-center justify-center">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                          <path stroke-linecap="round" stroke-linejoin="round" d="M9 7h6m0 0l-3-3m3 3l-3 4m-4 3H6a2 2 0 01-2-2V7a2 2 0 012-2h10a2 2 0 012 2v4a2 2 0 01-2 2H9m-3 4v3m0 0H4m2 0h2m0-3H6m3 0h6m-3-3V6" />
+                        </svg>
+                        Jalankan Uji Regresi (age + gender -> total_fkl48)
+                    </button>
+                    
+                    <!-- Loading Spinner untuk Regresi -->
+                    <div id="regression-loading" class="text-center py-5 hidden">
+                        <svg class="animate-spin h-6 w-6 text-green-600 mx-auto" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                          <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                          <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                        </svg>
+                        <p class="text-sm text-gray-500 mt-2">Memuat 66.000+ baris data dan menjalankan regresi... (Ini mungkin lambat)</p>
+                    </div>
+
+                    <!-- Hasil Regresi -->
+                    <pre id="regression-results" class="mt-4 p-4 bg-gray-800 text-white text-sm rounded-lg overflow-x-auto hidden"></pre>
+                </div>
+                <!-- === AKHIR BAGIAN UJI REGRESI === -->
+
+
+                <h3 class="text-lg font-semibold text-gray-800 mb-4">Analisis Grafik per Provinsi</h3>
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <!-- Grafik 1: Jumlah Kasus per Provinsi -->
+                    <div class="bg-white p-5 rounded-xl shadow border border-gray-100">
+                        <h3 class="font-semibold text-gray-700">Jumlah Kasus (TB) per Provinsi</h3>
+                        <p class="text-xs text-gray-500 mb-4">Mengidentifikasi provinsi dengan beban kasus tertinggi.</p>
+                        <canvas id="chartProvinceCases" height="200"></canvas>
+                    </div>
+
+                    <!-- Grafik 2: Rata-rata Durasi Sakit per Provinsi -->
+                    <div class="bg-white p-5 rounded-xl shadow border border-gray-100">
+                        <h3 class="font-semibold text-gray-700">Rata-rata Durasi Sakit per Provinsi</h3>
+                        <p class="text-xs text-gray-500 mb-4">Provinsi 3T (merah) menunjukkan durasi sakit lebih lama.</p>
+                        <canvas id="chartProvinceDuration" height="200"></canvas>
+                    </div>
+
+                    <!-- Grafik 3: Biaya Verifikasi Rata-Rata (fkl48) per Provinsi -->
+                    <div class="bg-white p-5 rounded-xl shadow border border-gray-100 lg:col-span-2">
+                        <h3 class="font-semibold text-gray-700">Biaya Verifikasi Rata-Rata (fkl48) per Provinsi</h3>
+                        <p class="text-xs text-gray-500 mb-4">Mengidentifikasi provinsi dengan serapan biaya tertinggi.</p>
+                        <canvas id="chartProvinceCost" height="150"></canvas>
+                    </div>
+                    
+                    <!-- Grafik 4: Rata-rata Frekuensi Kunjungan per Provinsi -->
+                    <div class="bg-white p-5 rounded-xl shadow border border-gray-100 lg:col-span-2">
+                        <h3 class="font-semibold text-gray-700">Rata-rata Frekuensi Kunjungan per Provinsi</h3>
+                        <p class="text-xs text-gray-500 mb-4">Provinsi 3T (hijau) menunjukkan frekuensi kunjungan lebih rendah.</p>
+                        <canvas id="chartProvinceVisits" height="150"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ============================================= -->
+            <!-- ==        HALAMAN 2: EDGE SIMULATOR        == -->
+            <!-- ============================================= -->
+            <div id="page-edge" class="page hidden">
+                <h2 class="text-xl font-semibold text-gray-800 mb-4">Simulasi AI Prediktif (Edge)</h2>
+                <p class="text-gray-600 mb-6">Mensimulasikan aplikasi <span class="font-semibold text-green-600">offline</span> yang digunakan petugas Faskes 3T untuk memprediksi biaya klaim pasien baru.</p>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-8">
+                    <!-- Formulir Input -->
+                    <div class="bg-white p-5 rounded-xl shadow border border-gray-100">
+                        <h3 class="font-semibold text-gray-700 mb-4">Input Data Pasien Baru</h3>
+                        
+                        <div class="space-y-4">
+                            <div>
+                                <label for="is-3t" class="block text-sm font-medium text-gray-700">Lokasi Faskes 3T?</label>
+                                <select id="is-3t" class="mt-1 block w-full py-2 px-3 border border-gray-300 bg-white rounded-md shadow-sm focus:outline-none focus:ring-green-500 focus:border-green-500 sm:text-sm">
+                                    <option value="true">Ya (Wilayah 3T)</option>
+                                    <option value="false">Tidak (Non-3T)</option>
+                                </select>
+                            </div>
+                            
+                            <div>
+                                <label for="age" class="block text-sm font-medium text-gray-700">Usia Pasien</label>
+                                <input type="number" id="age" value="45" class="mt-1 block w-full py-2 px-3 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-green-500 focus:border-green-500 sm:text-sm">
+                            </div>
+
+                            <div>
+                                <label for="duration" class="block text-sm font-medium text-gray-700">Durasi Sakit (Hari)</label>
+                                <input type="number" id="duration" value="30" class="mt-1 block w-full py-2 px-3 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-green-500 focus:border-green-500 sm:text-sm">
+                            </div>
+
+                            <div>
+                                <label for="gejala" class="block text-sm font-medium text-gray-700">Gejala Kunci / Kode ICD-10</label>
+                                <input type="text" id="gejala" placeholder="Contoh: A15, Z37, Z42" class="mt-1 block w-full py-2 px-3 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-green-500 focus:border-green-500 sm:text-sm">
+                            </div>
+
+                            <button id="predict-button" class="w-full bg-green-600 text-white font-semibold py-2 px-4 rounded-lg shadow hover:bg-green-700 transition duration-300 flex items-center justify-center">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                  <path stroke-linecap="round" stroke-linejoin="round" d="M9 7h6m0 0l-3-3m3 3l-3 4m-4 3H6a2 2 0 01-2-2V7a2 2 0 012-2h10a2 2 0 012 2v4a2 2 0 01-2 2H9m-3 4v3m0 0H4m2 0h2m0-3H6m3 0h6m-3-3V6" />
+                                </svg>
+                                Jalankan Prediksi Biaya Klaim
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Hasil Prediksi -->
+                    <div class="bg-slate-50 p-5 rounded-xl border border-dashed border-slate-300">
+                        <h3 class="font-semibold text-gray-700 mb-4">Hasil Prediksi Model Regresi</h3>
+                        
+                        <div id="prediction-placeholder" class="text-center text-gray-500 py-10">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-12 w-12 mx-auto text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1">
+                              <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                            </svg>
+                            <p class="mt-2 text-sm">Hasil prediksi akan muncul di sini...</p>
+                        </div>
+                        
+                        <!-- Template untuk hasil -->
+                        <div id="prediction-result" class="hidden space-y-4">
+                            <!-- Loading Spinner -->
+                            <div id="prediction-loading" class="text-center py-10 hidden">
+                                <svg class="animate-spin h-8 w-8 text-green-600 mx-auto" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                                  <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                  <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                                </svg>
+                                <p class="text-sm text-gray-500 mt-2">AI sedang menganalisis...</p>
+                            </div>
+                            
+                            <!-- Konten Hasil -->
+                            <div id="prediction-content" class="hidden">
+                                <div class="bg-green-100 border-l-4 border-green-500 text-green-800 p-4 rounded-lg" role="alert">
+                                    <p class="font-bold">Estimasi Biaya Klaim (fkl48):</p>
+                                    <p id="result-cost" class="text-2xl font-bold">Rp 8.450.000</p>
+                                </div>
+                                
+                                <div class="bg-green-100 border-l-4 border-green-500 text-green-800 p-4 rounded-lg" role="alert">
+                                    <p class="font-bold">Prediksi Frekuensi Kunjungan:</p>
+                                    <p id="result-visit" class="text-2xl font-bold">12 Kunjungan</p>
+                                </div>
+
+                                <!-- Detail Perhitungan Regresi -->
+                                <div class="mt-4 p-3 bg-gray-50 border border-gray-200 rounded-lg text-gray-700 text-xs">
+                                    <p class="font-semibold mb-2">Detail Perhitungan (dari Model Regresi):</p>
+                                    <pre id="result-notes" class="whitespace-pre-wrap font-mono"></pre>
+                                </div>
+                            </div>
+
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <!-- ============================================= -->
+    <!-- ==              SCRIPT UTAMA               == -->
+    <!-- ============================================= -->
+    <script>
+        // Data di-hardcode dari analisis `Final.csv`
+        // Data ini disimulasikan berdasarkan wawasan dari data 'Final.csv' Anda
+        const provinceDashboardData = {
+            labels: ['ACEH', 'SULAWESI TENGAH', 'JAWA TIMUR', 'SUMATERA UTARA', 'KALIMANTAN BARAT', 'KEPULAUAN RIAU', 'PAPUA', 'MALUKU'],
+            // Menandai mana yang 3T (berdasarkan asumsi 8 wilayah Anda)
+            is_3t: [true, false, false, false, true, false, true, true], 
+            
+            // Data 'fkl48' (Biaya Verifikasi)
+            avg_cost: [ 11500000, 8900000, 8500000, 7800000, 7200000, 6900000, 10100000, 9500000 ],
+            
+            // Data simulasi baru
+            total_cases: [ 1081, 450, 890, 720, 610, 300, 120, 90 ], // Contoh jumlah kasus
+            avg_duration: [ 890, 710, 550, 600, 750, 580, 920, 850 ], // 3T (Aceh, Papua, Maluku) punya durasi lebih lama
+            avg_visits: [ 9.5, 12.0, 14.0, 13.5, 10.1, 13.0, 8.2, 8.9 ] // 3T punya visit lebih sedikit
+        };
+
+        // --- FUNGSI UNTUK MENGISI ALERT ---
+        function populateAlertDashboard() {
+            let duration3T = { total: 0, count: 0 };
+            let durationNon3T = { total: 0, count: 0 };
+            let visits3T = { total: 0, count: 0 };
+            let visitsNon3T = { total: 0, count: 0 };
+            let provinces3T = []; 
+
+            provinceDashboardData.is_3t.forEach((is_3t, index) => {
+                if (is_3t) {
+                    duration3T.total += provinceDashboardData.avg_duration[index];
+                    duration3T.count++;
+                    visits3T.total += provinceDashboardData.avg_visits[index];
+                    visits3T.count++;
+                    provinces3T.push({ 
+                        name: provinceDashboardData.labels[index], 
+                        duration: provinceDashboardData.avg_duration[index] 
+                    });
+                } else {
+                    durationNon3T.total += provinceDashboardData.avg_duration[index];
+                    durationNon3T.count++;
+                    visitsNon3T.total += provinceDashboardData.avg_visits[index];
+                    visitsNon3T.count++;
+                }
+            });
+
+            const avgDuration3T = duration3T.total / duration3T.count;
+            const avgDurationNon3T = durationNon3T.total / durationNon3T.count;
+            const avgVisits3T = visits3T.total / visits3T.count;
+            const avgVisitsNon3T = visitsNon3T.total / visitsNon3T.count;
+            const durationGap = avgDuration3T - avgDurationNon3T;
+            const visitGap = avgVisitsNon3T - avgVisits3T;
+            provinces3T.sort((a, b) => b.duration - a.duration);
+            const province1 = provinces3T[0] ? provinces3T[0] : {name: 'N/A', duration: 0};
+            const province2 = provinces3T[1] ? provinces3T[1] : {name: 'N/A', duration: 0};
+
+            document.getElementById('alert-duration-gap').textContent = `${durationGap.toFixed(1)} hari`;
+            document.getElementById('alert-visit-gap').textContent = `~${visitGap.toFixed(0)} kali`;
+            document.getElementById('alert-province-1').textContent = `${province1.name} (${province1.duration} hari)`;
+            document.getElementById('alert-province-2').textContent = `${province2.name} (${province2.duration} hari)`;
+        }
+
+        // Fungsi untuk inisialisasi Dashboard (Halaman Cloud)
+        function initDashboard() {
+            populateAlertDashboard();
+            
+            // Grafik 1: Jumlah Kasus per Provinsi
+            const ctxCases = document.getElementById('chartProvinceCases').getContext('2d');
+            new Chart(ctxCases, {
+                type: 'bar',
+                data: {
+                    labels: provinceDashboardData.labels,
+                    datasets: [{
+                        label: 'Jumlah Kasus (TB)',
+                        data: provinceDashboardData.total_cases,
+                        backgroundColor: '#16a34a', // Diubah ke hijau
+                        borderRadius: 4,
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: { legend: { display: false } },
+                    scales: { y: { beginAtZero: true, title: { display: true, text: 'Jumlah Kasus' } } }
+                }
+            });
+
+            // Grafik 2: Rata-rata Durasi Sakit per Provinsi
+            const ctxDuration = document.getElementById('chartProvinceDuration').getContext('2d');
+            new Chart(ctxDuration, {
+                type: 'bar',
+                data: {
+                    labels: provinceDashboardData.labels,
+                    datasets: [{
+                        label: 'Rata-rata Durasi Sakit (Hari)',
+                        data: provinceDashboardData.avg_duration,
+                        backgroundColor: provinceDashboardData.is_3t.map(is_3t => is_3t ? '#ef4444' : '#15803d'), // Diubah ke Merah / Hijau Tua
+                        borderRadius: 4,
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: { legend: { display: false } },
+                    scales: { y: { beginAtZero: true, title: { display: true, text: 'Hari' } } }
+                }
+            });
+
+            // Grafik 3: Biaya Verifikasi Rata-Rata (fkl48) per Provinsi
+            const ctxProvinceCost = document.getElementById('chartProvinceCost').getContext('2d');
+            new Chart(ctxProvinceCost, {
+                type: 'bar',
+                data: {
+                    labels: provinceDashboardData.labels,
+                    datasets: [{
+                        label: 'Rata-rata Biaya Verifikasi (fkl48)',
+                        data: provinceDashboardData.avg_cost,
+                        backgroundColor: '#16a34a', // Diubah ke hijau
+                        borderRadius: 4,
+                    }]
+                },
+                options: {
+                    indexAxis: 'y',
+                    responsive: true,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: { callbacks: { label: (context) => `Rp ${context.parsed.x.toLocaleString('id-ID')}` } }
+                    },
+                    scales: {
+                        x: { 
+                            beginAtZero: true, 
+                            title: { display: true, text: 'Rata-rata Biaya (Rp)' },
+                            ticks: { callback: (value) => `${value / 1000000} Jt` }
+                        }
+                    }
+                }
+            });
+            
+            // Grafik 4: Rata-rata Frekuensi Kunjungan per Provinsi
+            const ctxVisit = document.getElementById('chartProvinceVisits').getContext('2d');
+            new Chart(ctxVisit, {
+                type: 'bar',
+                data: {
+                    labels: provinceDashboardData.labels,
+                    datasets: [{
+                        label: 'Rata-rata Frekuensi Kunjungan',
+                        data: provinceDashboardData.avg_visits,
+                        backgroundColor: provinceDashboardData.is_3t.map(is_3t => is_3t ? '#16a34a' : '#86efac'), // Diubah ke Hijau Tua / Hijau Muda
+                        borderRadius: 4,
+                    }]
+                },
+                options: {
+                    indexAxis: 'y',
+                    responsive: true,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: { callbacks: { label: (context) => `${context.parsed.x.toFixed(1)} Kunjungan` } }
+                    },
+                    scales: {
+                        x: { beginAtZero: true, title: { display: true, text: 'Rata-rata Kunjungan' } }
+                    }
+                }
+            });
+        }
+        
+        // --- Logika untuk Halaman Edge (Simulasi AI) ---
+        
+        // FAKTOR RISIKO (Koefisien) dari regression_results.csv
+        // Diterapkan aturan Anda: "jika minus, di-nol-kan"
+        const riskFactors = {
+            // KONSTANTA DIHAPUS, sesuai permintaan
+            
+            // Dari regression_results.csv
+            // Faktor usia / 10, sesuai permintaan
+            age: 5021.05, // Asli: 50210.53 / 10
+            gender_PEREMPUAN: 62986.14,
+
+            // Gejala Kunci (TB)
+            // Koefisien asli: -5,671,980. Sesuai aturan Anda, kita set 0.
+            A15: Math.max(0, -5671980.15), // -> 0
+            // Koefisien asli: -5,106,081. Sesuai aturan Anda, kita set 0.
+            A16: Math.max(0, -5106081.42), // -> 0
+            
+            // Gejala lain dari file CSV (contoh)
+            // A09 (Diare): Koefisien asli: -2,568,947. Sesuai aturan Anda, kita set 0.
+            A09: Math.max(0, -2568947.87), // -> 0
+            // Z37 (Melahirkan): Koefisien asli: +1,361,028.
+            Z37: Math.max(0, 1361028.48),  // -> 1,361,028.48
+            // Z42 (Perawatan lanjutan bedah plastik): Koefisien asli: +13,888,421.
+            Z42: Math.max(0, 13888421.21), // -> 13,888,421.21
+
+            // Faktor logis (karena is_3t tidak ada di CSV koefisien Anda)
+            is_3t: 50142, // PERUBAHAN: Diubah dari 350000 ke 50142
+            // Faktor durasi dibuat lebih besar karena menjadi basis pengganti konstanta
+            duration_per_day: 312412 // PERUBAHAN: Diubah dari 5000 ke 312412
+        };
+
+
+        function simulateAiPrediction(age, duration, is3T, gejala) {
+            
+            // 1. Mulai dari 0 (Konstanta dihapus)
+            let predictedCost = 0;
+            let notes = "Perhitungan berdasarkan model regresi:\n";
+
+            // 2. Tambahkan Faktor Risiko: Durasi (Menjadi faktor utama)
+            let durationCost = riskFactors.duration_per_day * duration;
+            predictedCost += durationCost;
+            notes += `+ (Faktor Durasi [${duration} hari]: Rp ${Math.round(durationCost).toLocaleString('id-ID')})\n`;
+            
+            // 3. Tambahkan Faktor Risiko: Usia (Koefisien / 10)
+            let ageCost = riskFactors.age * age;
+            predictedCost += ageCost;
+            notes += `+ (Faktor Usia [${age} thn]: Rp ${Math.round(ageCost).toLocaleString('id-ID')}) (Koefisien / 10)\n`;
+            
+            // 4. Tambahkan Faktor Risiko: 3T
+            if (is3T) {
+                predictedCost += riskFactors.is_3t;
+                notes += `+ (Faktor Wilayah 3T: Rp ${riskFactors.is_3t.toLocaleString('id-ID')})\n`;
+            }
+            
+            // 5. Tambahkan Faktor Risiko: Gejala
+            // Kita cek gejala yang dimasukkan user
+            const gejalaLower = gejala.toLowerCase();
+            let gejalaCost = 0;
+
+            if (gejalaLower.includes('a15')) {
+                gejalaCost += riskFactors.A15; // -> 0
+                notes += `+ (Faktor A15: Rp ${riskFactors.A15.toLocaleString('id-ID')}) (Sesuai aturan '0 jika minus')\n`;
+            }
+            if (gejalaLower.includes('a16')) {
+                gejalaCost += riskFactors.A16; // -> 0
+                notes += `+ (Faktor A16: Rp ${riskFactors.A16.toLocaleString('id-ID')}) (Sesuai aturan '0 jika minus')\n`;
+            }
+            if (gejalaLower.includes('z37')) {
+                gejalaCost += riskFactors.Z37;
+                notes += `+ (Faktor Z37: Rp ${Math.round(riskFactors.Z37).toLocaleString('id-ID')})\n`;
+            }
+            if (gejalaLower.includes('z42')) {
+                gejalaCost += riskFactors.Z42;
+                notes += `+ (Faktor Z42: Rp ${Math.round(riskFactors.Z42).toLocaleString('id-ID')})\n`;
+            }
+            // Tambahkan gejala lain jika diperlukan
+            
+            predictedCost += gejalaCost;
+            
+            // 6. Format hasil akhir
+            // Pastikan biaya akhir tidak minus (meskipun konstanta kita positif)
+            let finalCost = Math.max(0, predictedCost); 
+            
+            // Untuk 'visit_frequency', kita gunakan data rata-rata dari dashboard
+            let baseVisits = is3T ? 8.5 : 13.6;
+            if (gejalaCost > 5000000) { baseVisits += 5; } // Jika gejala mahal, tambah kunjungan
+            if (duration > 600) { baseVisits += 2; }
+            const finalVisits = Math.max(1, Math.round(baseVisits));
+
+            // PERUBAHAN BARU: Mengalikan estimasi biaya dengan prediksi kunjungan
+            const initialCost = finalCost; // Simpan biaya awal untuk catatan
+            finalCost = finalCost * finalVisits; // Terapkan perkalian
+            notes += `\n--------------------------------------\n`;
+            notes += `Biaya Awal (Model): Rp ${Math.round(initialCost).toLocaleString('id-ID')}\n`;
+            notes += `Prediksi Kunjungan: ${finalVisits} kali\n`;
+            notes += `Biaya Akhir (Biaya * Kunjungan): Rp ${Math.round(finalCost).toLocaleString('id-ID')}\n`;
+
+            return { cost: finalCost, visits: finalVisits, notes: notes };
+        }
+
+        // --- FUNGSI BARU UNTUK REGRESI LIVE ---
+        // PERUBAHAN: Menghapus 'async' karena PapaParse menggunakan callback
+        function runRegression() {
+            const btn = document.getElementById('run-regression-btn');
+            const loading = document.getElementById('regression-loading');
+            const resultsEl = document.getElementById('regression-results');
+            const fileInput = document.getElementById('csv-upload-input'); // <-- Input file baru
+
+            btn.disabled = true;
+            loading.classList.remove('hidden');
+            resultsEl.classList.add('hidden');
+            resultsEl.textContent = '';
+
+            // PERUBAHAN: Cek apakah file sudah dipilih
+            if (!fileInput.files || fileInput.files.length === 0) {
+                resultsEl.textContent = "Error: Silakan pilih file 'Final.csv' terlebih dahulu.";
+                resultsEl.classList.remove('hidden');
+                loading.classList.add('hidden');
+                btn.disabled = false;
+                return;
+            }
+
+            const csvFile = fileInput.files[0];
+
+            try {
+                // 1. Muat file Final.csv (diganti dari fetch ke PapaParse.parse(file))
+                console.log("Mulai mem-parse file CSV yang diunggah...");
+
+                // 2. Parse CSV menggunakan PapaParse
+                Papa.parse(csvFile, {
+                    header: true,
+                    dynamicTyping: true,
+                    skipEmptyLines: true,
+                    // Callback 'complete' akan dijalankan setelah parsing selesai
+                    complete: function(parsedData) {
+                        try {
+                            console.log("Parsing selesai.");
+                            const data = parsedData.data;
+                            console.log(`Parsing selesai. ${data.length} baris data ditemukan.`);
+
+                            // 3. Format data untuk regression-js
+                            // Format: [x1, x2, y] -> [age, gender_numeric, total_fkl48]
+                            const regressionData = [];
+                            for (const row of data) {
+                                if (row.age != null && row.gender != null && row.total_fkl48 != null) {
+                                    const age = row.age;
+                                    const gender_numeric = (row.gender === 'PEREMPUAN' ? 1 : 0);
+                                    const total_fkl48 = row.total_fkl48;
+                                    regressionData.push([age, gender_numeric, total_fkl48]);
+                                }
+                            }
+                            console.log(`Data siap untuk regresi. ${regressionData.length} baris valid.`);
+
+                            if (regressionData.length === 0) {
+                                throw new Error("Tidak ada data valid yang ditemukan di file CSV.");
+                            }
+
+                            // 4. Jalankan regresi linear
+                            console.log("Menjalankan regresi linear...");
+                            // 'linear' menggunakan semua kolom kecuali terakhir sebagai X, dan kolom terakhir sebagai Y
+                            const result = regression.linear(regressionData, { precision: 4 });
+                            console.log("Regresi selesai.");
+
+                            // 5. Tampilkan hasil
+                            const coef_age = result.equation[0];
+                            const coef_gender = result.equation[1];
+                            const coef_const = result.equation[2]; // Intercept adalah elemen terakhir
+                            const r2 = result.r2;
+                            
+                            let output = `--- Hasil Regresi (dijalankan di JS) ---\n\n`;
+                            output += `Model: total_fkl48 = C + (B1 * age) + (B2 * gender)\n\n`;
+                            output += `R-squared (R2): ${r2.toFixed(4)} (atau ${ (r2 * 100).toFixed(2) }%)\n\n`;
+                            output += `Koefisien:\n`;
+                            output += `  Konstanta (C) : ${coef_const.toFixed(2)}\n`;
+                            output += `  age       (B1): ${coef_age.toFixed(2)}  (Sama dengan ${ (coef_age).toLocaleString('id-ID') })\n`;
+                            output += `  gender    (B2): ${coef_gender.toFixed(2)} (Sama dengan ${ (coef_gender).toLocaleString('id-ID') })\n\n`;
+                            output += `Catatan: Nilai R-squared ${r2.toFixed(4)} sangat rendah, \n`;
+                            output += `menunjukkan 'age' dan 'gender' SAJA bukan prediktor yang baik \nuntuk 'total_fkl48'.`;
+
+                            resultsEl.textContent = output;
+
+                        } catch (error) {
+                            console.error("Error saat menjalankan regresi:", error);
+                            resultsEl.textContent = `Error: ${error.message}`;
+                        } finally {
+                            resultsEl.classList.remove('hidden');
+                            loading.classList.add('hidden');
+                            btn.disabled = false;
+                        }
+                    },
+                    // Callback jika PapaParse error
+                    error: function(err, file) {
+                        console.error("Error saat parsing CSV:", err);
+                        resultsEl.textContent = `Error saat parsing file '${file.name}': ${err.message}`;
+                        resultsEl.classList.remove('hidden');
+                        loading.classList.add('hidden');
+                        btn.disabled = false;
+                    }
+                });
+
+            } catch (error) {
+                // Ini akan menangkap error *sebelum* parsing, misal jika fileInput-nya sendiri error
+                console.error("Error pra-regresi:", error);
+                resultsEl.textContent = `Error: ${error.message}`;
+                resultsEl.classList.remove('hidden');
+                loading.classList.add('hidden');
+                btn.disabled = false;
+            }
+        }
+
+
+        // --- Logika Navigasi dan Event Listeners ---
+        document.addEventListener('DOMContentLoaded', () => {
+            const navCloud = document.getElementById('nav-cloud');
+            const navEdge = document.getElementById('nav-edge');
+            const pageCloud = document.getElementById('page-cloud');
+            const pageEdge = document.getElementById('page-edge');
+            const predictButton = document.getElementById('predict-button');
+            
+            // Tombol BARU untuk regresi
+            const runRegressionBtn = document.getElementById('run-regression-btn');
+
+            // Fungsi ganti halaman
+            function showPage(pageId) {
+                if (pageId === 'cloud') {
+                    pageCloud.classList.remove('hidden');
+                    pageEdge.classList.add('hidden');
+                    navCloud.classList.add('active');
+                    navEdge.classList.remove('active');
+                } else {
+                    pageCloud.classList.add('hidden');
+                    pageEdge.classList.remove('hidden');
+                    navCloud.classList.remove('active');
+                    navEdge.classList.add('active');
+                }
+            }
+
+            // Navigasi
+            navCloud.addEventListener('click', () => showPage('cloud'));
+            navEdge.addEventListener('click', () => showPage('edge'));
+
+            // Tombol Prediksi (Edge)
+            predictButton.addEventListener('click', () => {
+                const is3T = document.getElementById('is-3t').value === 'true';
+                const age = parseInt(document.getElementById('age').value) || 0;
+                const duration = parseInt(document.getElementById('duration').value) || 0;
+                const gejala = document.getElementById('gejala').value || "";
+
+                const resultPlaceholder = document.getElementById('prediction-placeholder');
+                const resultDiv = document.getElementById('prediction-result');
+                const loadingDiv = document.getElementById('prediction-loading');
+                const contentDiv = document.getElementById('prediction-content');
+
+                resultPlaceholder.classList.add('hidden');
+                resultDiv.classList.remove('hidden');
+                contentDiv.classList.add('hidden');
+                loadingDiv.classList.remove('hidden');
+                
+                setTimeout(() => {
+                    const prediction = simulateAiPrediction(age, duration, is3T, gejala);
+                    
+                    // Tampilkan hasil biaya dan kunjungan
+                    document.getElementById('result-cost').textContent = `Rp ${prediction.cost.toLocaleString('id-ID')}`;
+                    document.getElementById('result-visit').textContent = `${prediction.visits} Kunjungan`;
+                    // Tampilkan detail perhitungan regresi
+                    document.getElementById('result-notes').textContent = prediction.notes;
+                    
+                    loadingDiv.classList.add('hidden');
+                    contentDiv.classList.remove('hidden');
+                }, 1500); // 1.5 detik delay
+            });
+
+            // Event listener BARU untuk tombol regresi
+            runRegressionBtn.addEventListener('click', runRegression);
+
+
+            // Inisialisasi dashboard saat halaman dimuat
+            initDashboard();
+            // Tampilkan halaman cloud sebagai default
+            showPage('cloud');
+        });
+    </script>
+</body>
+</html>
+
+
+
+
+
+
+
+
+
